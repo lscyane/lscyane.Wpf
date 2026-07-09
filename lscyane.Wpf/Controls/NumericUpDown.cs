@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 
 namespace lscyane.Wpf.Controls;
 
@@ -121,6 +122,18 @@ public class NumericUpDown : System.Windows.Controls.Control
         {
             _textBox = tb;
             _textBox.MaxLength = this.MaxLength;
+
+            // 外側 Value バインディングの UpdateSourceTrigger を読み取り、内側 TextBox に適用する
+            var outerBinding = BindingOperations.GetBinding(this, ValueProperty);
+            var trigger = outerBinding?.UpdateSourceTrigger == UpdateSourceTrigger.PropertyChanged
+                ? UpdateSourceTrigger.PropertyChanged
+                : UpdateSourceTrigger.LostFocus;
+            tb.SetBinding(TextBox.TextProperty, new Binding(nameof(Value))
+            {
+                RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent),
+                Mode = BindingMode.TwoWay,
+                UpdateSourceTrigger = trigger,
+            });
         }
 
         if (GetTemplateChild("PART_UpButton") is Button upBtn)
