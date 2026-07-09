@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 
 namespace lscyane.Wpf.Controls;
 
@@ -109,14 +111,48 @@ public class NumericUpDown : System.Windows.Controls.Control
     {
         var control = (NumericUpDown)d;
         if (control._textBox is not null)
+        {
             control._textBox.MaxLength = (int)e.NewValue;
+        }
     }
+
+
+    /// <summary>
+    /// 入力可能文字を制限する正規表現パターン（入力後のテキスト全体に対してマッチ判定）
+    /// <para>例: <c>^[\d]*$</c> → 数字のみ、<c>^[\d.\-]*$</c> → 数字・ピリオド・ハイフンのみ</para>
+    /// </summary>
+    /// <example>
+    /// <!-- 数字のみ -->
+    /// <local:NumericUpDown InputPattern = "^[\d]*$" />
+    /// < !--数字・ピリオド・ハイフンのみ（負の小数対応） -->
+    /// <local:NumericUpDown InputPattern = "^[\d.\-]*$" />
+    /// < !--制限なし（デフォルト） -->
+    /// <local:NumericUpDown />
+    /// </example>
+    public string? InputPattern
+    {
+        get { return (string?)GetValue(InputPatternProperty); }
+        set { SetValue(InputPatternProperty, value); }
+    }
+    /// <summary>依存プロパティ定義</summary>
+    public static readonly DependencyProperty InputPatternProperty =
+        DependencyProperty.Register("InputPattern",
+            typeof(string),
+            typeof(NumericUpDown),
+            new FrameworkPropertyMetadata(null));
 
 
     /// <inheritdoc/>
     public override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
+
+        // テンプレート再適用時に旧ハンドラーを解除
+        if (_textBox is not null)
+        {
+            _textBox.PreviewTextInput -= TextBox_PreviewTextInput;
+            DataObject.RemovePastingHandler(_textBox, TextBox_Pasting);
+        }
 
         if (GetTemplateChild("PART_TextBox") is TextBox tb)
         {
@@ -134,6 +170,9 @@ public class NumericUpDown : System.Windows.Controls.Control
                 Mode = BindingMode.TwoWay,
                 UpdateSourceTrigger = trigger,
             });
+
+            _textBox.PreviewTextInput += TextBox_PreviewTextInput;
+            DataObject.AddPastingHandler(_textBox, TextBox_Pasting);
         }
 
         if (GetTemplateChild("PART_UpButton") is Button upBtn)
@@ -143,6 +182,54 @@ public class NumericUpDown : System.Windows.Controls.Control
         if (GetTemplateChild("PART_DownButton") is Button dnBtn)
         {
             dnBtn.Click += Down_Button_Click;
+        }
+    }
+
+
+    /// <summary>
+    /// キー入力時に InputPattern で検証し、不一致の入力をブロックする
+    /// </summary>
+    private void TextBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        var pattern = this.InputPattern;
+        if (string.IsNullOrEmpty(pattern))
+        {
+            return; // パターンが未設定の場合は制限なし
+        }
+
+        var tb = (TextBox)sender;
+        var resultText = tb.Text.Remove(tb.SelectionStart, tb.SelectionLength).Insert(tb.SelectionStart, e.Text);
+        if (!Regex.IsMatch(resultText, pattern))
+        {
+            e.Handled = true;
+        }
+    }
+
+
+    /// <summary>
+    /// ペースト時に InputPattern で検証し、不一致のペーストをキャンセルする
+    /// </summary>
+    private void TextBox_Pasting(object sender, DataObjectPastingEventArgs e)
+    {
+        var pattern = this.InputPattern;
+        if (string.IsNullOrEmpty(pattern))
+        {
+            return; // パターンが未設定の場合は制限なし
+        }
+
+        if (e.DataObject.GetDataPresent(DataFormats.Text))
+        {
+            var tb = (TextBox)sender;
+            var pasteText = (string)e.DataObject.GetData(DataFormats.Text);
+            var resultText = tb.Text.Remove(tb.SelectionStart, tb.SelectionLength).Insert(tb.SelectionStart, pasteText);
+            if (!Regex.IsMatch(resultText, pattern))
+            {
+                e.CancelCommand();
+            }
+        }
+        else
+        {
+            e.CancelCommand();
         }
     }
 
