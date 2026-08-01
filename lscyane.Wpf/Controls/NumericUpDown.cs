@@ -35,7 +35,7 @@ public class NumericUpDown : System.Windows.Controls.Control
             typeof(decimal),
             typeof(NumericUpDown),
             new FrameworkPropertyMetadata(0m, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, null, CoerceValue));
-
+    /// <summary> 値の補正処理 </summary>
     private static object CoerceValue(DependencyObject d, object baseValue)
     {
         var control = (NumericUpDown)d;
@@ -54,10 +54,17 @@ public class NumericUpDown : System.Windows.Controls.Control
     }
     /// <summary>依存プロパティ定義</summary>
     public static readonly DependencyProperty ValueStepProperty =
-        DependencyProperty.Register("ValueStep",
+        DependencyProperty.Register(
+            "ValueStep",
             typeof(decimal),
             typeof(NumericUpDown),
-            new FrameworkPropertyMetadata(1m));
+            new FrameworkPropertyMetadata(1m, OnValueStepChanged));
+    /// <summary> ValueStep プロパティ変更時のコールバック </summary>
+    private static void OnValueStepChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var control = (NumericUpDown)d;
+        control.ApplyValueBinding();
+    }
 
 
     /// <summary>
@@ -106,7 +113,7 @@ public class NumericUpDown : System.Windows.Controls.Control
             typeof(int),
             typeof(NumericUpDown),
             new FrameworkPropertyMetadata(0, OnMaxLengthChanged));
-
+    /// <summary> MaxLength プロパティ変更時のコールバック </summary>
     private static void OnMaxLengthChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var control = (NumericUpDown)d;
@@ -158,18 +165,7 @@ public class NumericUpDown : System.Windows.Controls.Control
         {
             _textBox = tb;
             _textBox.MaxLength = this.MaxLength;
-
-            // 外側 Value バインディングの UpdateSourceTrigger を読み取り、内側 TextBox に適用する
-            var outerBinding = BindingOperations.GetBinding(this, ValueProperty);
-            var trigger = outerBinding?.UpdateSourceTrigger == UpdateSourceTrigger.PropertyChanged
-                ? UpdateSourceTrigger.PropertyChanged
-                : UpdateSourceTrigger.LostFocus;
-            tb.SetBinding(TextBox.TextProperty, new Binding(nameof(Value))
-            {
-                RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent),
-                Mode = BindingMode.TwoWay,
-                UpdateSourceTrigger = trigger,
-            });
+            this.ApplyValueBinding();
 
             _textBox.PreviewTextInput += TextBox_PreviewTextInput;
             DataObject.AddPastingHandler(_textBox, TextBox_Pasting);
@@ -177,12 +173,50 @@ public class NumericUpDown : System.Windows.Controls.Control
 
         if (GetTemplateChild("PART_UpButton") is Button upBtn)
         {
+            upBtn.Click -= Up_Button_Click;
             upBtn.Click += Up_Button_Click;
         }
         if (GetTemplateChild("PART_DownButton") is Button dnBtn)
         {
+            dnBtn.Click -= Down_Button_Click;
             dnBtn.Click += Down_Button_Click;
         }
+    }
+
+
+    /// <summary>
+    /// Value プロパティのバインディングを TextBox に適用する
+    /// </summary>
+    private void ApplyValueBinding()
+    {
+        if (_textBox is not null)
+        {
+            // 外側 Value バインディングの UpdateSourceTrigger を読み取り、内側 TextBox に適用する
+            var outerBinding = BindingOperations.GetBinding(this, ValueProperty);
+            var trigger = outerBinding?.UpdateSourceTrigger == UpdateSourceTrigger.PropertyChanged
+                ? UpdateSourceTrigger.PropertyChanged
+                : UpdateSourceTrigger.LostFocus;
+
+            var digits = GetDecimalPlaces(this.ValueStep);
+            _textBox.SetBinding(TextBox.TextProperty, new Binding(nameof(Value))
+            {
+                RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent),
+                Mode = BindingMode.TwoWay,
+                UpdateSourceTrigger = trigger,
+                StringFormat = $"F{digits}", // 例: ValueStep=0.01 -> "F2"
+            });
+        }
+    }
+
+
+    /// <summary>
+    /// decimal の小数点以下の桁数を取得する
+    /// </summary>
+    private static int GetDecimalPlaces(decimal value)
+    {
+        value = Math.Abs(value);
+        var bits = decimal.GetBits(value);
+        return (bits[3] >> 16) & 0x7F;
     }
 
 
