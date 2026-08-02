@@ -15,9 +15,9 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <VersionPrefix>0.0.3</VersionPrefix>
+    <VersionPrefix>0.0.4</VersionPrefix>
     <VersionSuffix></VersionSuffix>
-    <BuildNumber>3</BuildNumber>
+    <BuildNumber>4</BuildNumber>
   </PropertyGroup>
 
   <ItemGroup>
