@@ -197,7 +197,8 @@ public class NumericUpDown : System.Windows.Controls.Control
                 ? UpdateSourceTrigger.PropertyChanged
                 : UpdateSourceTrigger.LostFocus;
 
-            var digits = GetDecimalPlaces(this.ValueStep);
+            // ValueStep の有効桁数に応じて0パディングされるようにする (有効桁数以上に設定できるようにすることも考慮してValueの桁数との大きい方を見る)
+            var digits = Math.Max(GetDecimalPlaces(this.ValueStep), GetDecimalPlaces(this.Value));
             _textBox.SetBinding(TextBox.TextProperty, new Binding(nameof(Value))
             {
                 RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent),
