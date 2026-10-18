@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Shell;
+using lscyane.Wpf.Controls;
 using lscyane.Wpf.Converter;
 using Xunit;
 using IdentityConverter = lscyane.Wpf.Converter.Test;
@@ -11,6 +12,18 @@ namespace lscyane.Wpf.Test;
 public class ConverterTests
 {
     private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+
+    [Fact]
+    public void NumericUpDown_DragPropertiesHaveRequestedDefaults()
+    {
+        Assert.Equal(NumericUpDownDragDirection.None,
+            NumericUpDown.DragDirectionProperty.GetMetadata(typeof(NumericUpDown)).DefaultValue);
+        Assert.Equal(false,
+            NumericUpDown.HoldCursorPositionProperty.GetMetadata(typeof(NumericUpDown)).DefaultValue);
+        Assert.True(NumericUpDown.DragDirectionProperty.IsValidValue(NumericUpDownDragDirection.Horizontal));
+        Assert.True(NumericUpDown.DragDirectionProperty.IsValidValue(NumericUpDownDragDirection.Vertical));
+        Assert.False(NumericUpDown.DragDirectionProperty.IsValidValue((NumericUpDownDragDirection)99));
+    }
 
     /// <summary>
     /// BoolInvert が入力値と逆の値を前後変換で返すことを確認します。

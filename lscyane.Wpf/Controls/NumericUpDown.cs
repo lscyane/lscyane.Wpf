@@ -1,4 +1,6 @@
 ﻿using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -7,6 +9,19 @@ using System.Windows.Input;
 
 namespace lscyane.Wpf.Controls;
 
+/// <summary>
+/// NumericUpDown のドラッグによる値変更方向
+/// </summary>
+public enum NumericUpDownDragDirection
+{
+    /// <summary>ドラッグによる値変更を無効にする</summary>
+    None,
+    /// <summary>左右のドラッグで値を変更する</summary>
+    Horizontal,
+    /// <summary>上下のドラッグで値を変更する</summary>
+    Vertical,
+}
+
 
 /// <summary>
 /// 数値入力コントロール
@@ -14,6 +29,13 @@ namespace lscyane.Wpf.Controls;
 public class NumericUpDown : System.Windows.Controls.Control
 {
     private TextBox? _textBox;
+    private Cursor? _textBoxCursor;
+    private bool _isPointerPressed;
+    private bool _isDragging;
+    private bool _ownsMouseCapture;
+    private NativePoint _dragStartPosition;
+    private NativePoint _lastCursorPosition;
+
 
     static NumericUpDown()
     {
@@ -149,6 +171,57 @@ public class NumericUpDown : System.Windows.Controls.Control
             new FrameworkPropertyMetadata(null));
 
 
+    /// <summary>
+    /// テキスト部分のドラッグで値を変更する方向
+    /// </summary>
+    public NumericUpDownDragDirection DragDirection
+    {
+        get { return (NumericUpDownDragDirection)GetValue(DragDirectionProperty); }
+        set { SetValue(DragDirectionProperty, value); }
+    }
+    /// <summary>依存プロパティ定義</summary>
+    public static readonly DependencyProperty DragDirectionProperty =
+        DependencyProperty.Register(
+            nameof(DragDirection),
+            typeof(NumericUpDownDragDirection),
+            typeof(NumericUpDown),
+            new FrameworkPropertyMetadata(NumericUpDownDragDirection.None, OnDragDirectionChanged),
+            IsValidDragDirection);
+    private static bool IsValidDragDirection(object value)
+    {
+        return value is NumericUpDownDragDirection.None
+            or NumericUpDownDragDirection.Horizontal
+            or NumericUpDownDragDirection.Vertical;
+    }
+
+    private static void OnDragDirectionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var control = (NumericUpDown)d;
+        control.UpdateTextBoxCursor();
+        if ((NumericUpDownDragDirection)e.NewValue == NumericUpDownDragDirection.None)
+        {
+            control.EndDrag();
+        }
+    }
+
+
+    /// <summary>
+    /// ドラッグ中にマウスカーソルの画面位置を固定するかどうか
+    /// </summary>
+    public bool HoldCursorPosition
+    {
+        get { return (bool)GetValue(HoldCursorPositionProperty); }
+        set { SetValue(HoldCursorPositionProperty, value); }
+    }
+    /// <summary>依存プロパティ定義</summary>
+    public static readonly DependencyProperty HoldCursorPositionProperty =
+        DependencyProperty.Register(
+            nameof(HoldCursorPosition),
+            typeof(bool),
+            typeof(NumericUpDown),
+            new FrameworkPropertyMetadata(false));
+
+
     /// <inheritdoc/>
     public override void OnApplyTemplate()
     {
@@ -157,18 +230,29 @@ public class NumericUpDown : System.Windows.Controls.Control
         // テンプレート再適用時に旧ハンドラーを解除
         if (_textBox is not null)
         {
+            EndDrag();
             _textBox.PreviewTextInput -= TextBox_PreviewTextInput;
             DataObject.RemovePastingHandler(_textBox, TextBox_Pasting);
+            _textBox.PreviewMouseLeftButtonDown -= TextBox_PreviewMouseLeftButtonDown;
+            _textBox.PreviewMouseLeftButtonUp -= TextBox_PreviewMouseLeftButtonUp;
+            _textBox.PreviewMouseMove -= TextBox_PreviewMouseMove;
+            _textBox.LostMouseCapture -= TextBox_LostMouseCapture;
         }
 
         if (GetTemplateChild("PART_TextBox") is TextBox tb)
         {
             _textBox = tb;
+            _textBoxCursor = tb.Cursor;
             _textBox.MaxLength = this.MaxLength;
             this.ApplyValueBinding();
+            UpdateTextBoxCursor();
 
             _textBox.PreviewTextInput += TextBox_PreviewTextInput;
             DataObject.AddPastingHandler(_textBox, TextBox_Pasting);
+            _textBox.PreviewMouseLeftButtonDown += TextBox_PreviewMouseLeftButtonDown;
+            _textBox.PreviewMouseLeftButtonUp += TextBox_PreviewMouseLeftButtonUp;
+            _textBox.PreviewMouseMove += TextBox_PreviewMouseMove;
+            _textBox.LostMouseCapture += TextBox_LostMouseCapture;
         }
 
         if (GetTemplateChild("PART_UpButton") is Button upBtn)
@@ -285,4 +369,175 @@ public class NumericUpDown : System.Windows.Controls.Control
     {
         this.Value = Math.Max(this.Value - this.ValueStep, this.MinValue);
     }
+
+
+    private void UpdateTextBoxCursor()
+    {
+        if (_textBox is null)
+        {
+            return;
+        }
+
+        _textBox.Cursor = this.DragDirection switch
+        {
+            NumericUpDownDragDirection.Horizontal => Cursors.SizeWE,
+            NumericUpDownDragDirection.Vertical => Cursors.SizeNS,
+            _ => _textBoxCursor,
+        };
+    }
+
+
+    private void TextBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _isPointerPressed = this.DragDirection != NumericUpDownDragDirection.None;
+        _isDragging = false;
+        if (_isPointerPressed)
+        {
+            _dragStartPosition = GetCursorPosition();
+            _lastCursorPosition = _dragStartPosition;
+        }
+    }
+
+
+    private void TextBox_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isPointerPressed || e.LeftButton != MouseButtonState.Pressed ||
+            this.DragDirection == NumericUpDownDragDirection.None)
+        {
+            if (_isPointerPressed && e.LeftButton != MouseButtonState.Pressed)
+            {
+                EndDrag();
+            }
+
+            return;
+        }
+
+        var cursorPosition = GetCursorPosition();
+        if (!_isDragging)
+        {
+            _isDragging = true;
+            if (Mouse.Captured != _textBox)
+            {
+                _ownsMouseCapture = Mouse.Capture(_textBox, CaptureMode.SubTree);
+                if (!_ownsMouseCapture)
+                {
+                    _isDragging = false;
+                    _isPointerPressed = false;
+                    return;
+                }
+            }
+        }
+
+        var referencePosition = this.HoldCursorPosition ? _dragStartPosition : _lastCursorPosition;
+        var movement = this.DragDirection switch
+        {
+            NumericUpDownDragDirection.Horizontal => (long)cursorPosition.X - referencePosition.X,
+            NumericUpDownDragDirection.Vertical => (long)referencePosition.Y - cursorPosition.Y,
+            _ => 0L,
+        };
+
+        if (movement != 0)
+        {
+            ApplyDragMovement(movement);
+        }
+
+        _lastCursorPosition = this.HoldCursorPosition ? _dragStartPosition : cursorPosition;
+        if (this.HoldCursorPosition &&
+            (cursorPosition.X != _dragStartPosition.X || cursorPosition.Y != _dragStartPosition.Y))
+        {
+            SetCursorPosition(_dragStartPosition);
+        }
+    }
+
+
+    private void TextBox_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        EndDrag();
+    }
+
+
+    private void TextBox_LostMouseCapture(object sender, MouseEventArgs e)
+    {
+        _isPointerPressed = false;
+        _isDragging = false;
+        _ownsMouseCapture = false;
+    }
+
+
+    private void EndDrag()
+    {
+        _isPointerPressed = false;
+        _isDragging = false;
+        if (_ownsMouseCapture)
+        {
+            _ownsMouseCapture = false;
+            _textBox?.ReleaseMouseCapture();
+        }
+    }
+
+
+    private void ApplyDragMovement(long movement)
+    {
+        var step = this.ValueStep;
+        if (step == 0)
+        {
+            return;
+        }
+
+        decimal change;
+        try
+        {
+            change = step * movement;
+        }
+        catch (OverflowException)
+        {
+            this.Value = (movement > 0) == (step > 0) ? this.MaxValue : this.MinValue;
+            return;
+        }
+
+        try
+        {
+            this.Value = Math.Clamp(this.Value + change, this.MinValue, this.MaxValue);
+        }
+        catch (OverflowException)
+        {
+            this.Value = change > 0 ? this.MaxValue : this.MinValue;
+        }
+    }
+
+
+    private static NativePoint GetCursorPosition()
+    {
+        if (!GetCursorPos(out var point))
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+
+        return point;
+    }
+
+
+    private static void SetCursorPosition(NativePoint point)
+    {
+        if (!SetCursorPos(point.X, point.Y))
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+    }
+
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out NativePoint point);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetCursorPos(int x, int y);
 }

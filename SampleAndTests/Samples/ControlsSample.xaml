@@ -27,7 +27,7 @@
 
         <Separator Margin="0,18"/>
         <TextBlock Text="NumericUpDown" FontSize="18" FontWeight="SemiBold"/>
-        <TextBlock Text="値を編集し、範囲外の値を入力して設定した上下限に補正される動作を確認します。"
+        <TextBlock Text="値を編集したり、上下限に補正される動作や、テキスト部分のドラッグ（1 ピクセルごとに ValueStep 分変化）を確認できます。"
                    TextWrapping="Wrap" Margin="0,4,0,10"/>
         <Grid MaxWidth="560" HorizontalAlignment="Left">
             <Grid.ColumnDefinitions>
@@ -36,6 +36,8 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -49,6 +51,10 @@
             <lw:NumericUpDown Grid.Row="2" Grid.Column="1" Value="42" MinValue="0" MaxValue="999" MaxLength="3" Margin="4"/>
             <TextBlock Grid.Row="3" Text="数字のみ入力" VerticalAlignment="Center" Margin="0,5"/>
             <lw:NumericUpDown Grid.Row="3" Grid.Column="1" Value="123" MinValue="0" MaxValue="9999" InputPattern="^[\d]*$" Margin="4"/>
+            <TextBlock Grid.Row="4" Text="左右ドラッグで値を変更" VerticalAlignment="Center" Margin="0,5"/>
+            <lw:NumericUpDown Grid.Row="4" Grid.Column="1" Value="5" MinValue="0" MaxValue="200" DragDirection="Horizontal" Margin="4"/>
+            <TextBlock Grid.Row="5" Text="上下ドラッグ（カーソル位置固定）" VerticalAlignment="Center" Margin="0,5"/>
+            <lw:NumericUpDown Grid.Row="5" Grid.Column="1" Value="5" MinValue="0" MaxValue="200" DragDirection="Vertical" HoldCursorPosition="True" Margin="4"/>
         </Grid>
     </StackPanel>
 </UserControl>
