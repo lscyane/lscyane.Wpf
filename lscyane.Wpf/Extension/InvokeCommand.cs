@@ -27,7 +27,7 @@ namespace lscyane.Wpf.Extension
 
 
         // 実際に実行するコマンドの参照
-        private ICommand? _targetCommand;
+        private FrameworkElement? _target;
 
 
         /// <summary>
@@ -70,10 +70,8 @@ namespace lscyane.Wpf.Extension
 
                 if (type != null)
                 {
-                    var target = pvt.TargetObject as FrameworkElement;
-
                     // DataContextを基準にコマンドを取得
-                    this._targetCommand = ParsePropertyPath(target?.DataContext, this.BindingCommandPath) as ICommand;
+                    this._target = pvt.TargetObject as FrameworkElement;
 
                     // PrivateHandlerGeneric<T> を反射で呼び出す準備
                     var nonGenericMethod = GetType().GetMethod("PrivateHandlerGeneric", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -106,10 +104,11 @@ namespace lscyane.Wpf.Extension
         /// <param name="e"></param>
         private void PrivateHandlerGeneric<T>(object sender, T e)
         {
-            // コマンドを呼び出す
-            if (this._targetCommand != null && this._targetCommand.CanExecute(e))
+            // XAML 読み込み時点では DataContext の継承前の場合があるため、イベント発生時に解決します。
+            var command = ParsePropertyPath(this._target?.DataContext, this.BindingCommandPath) as ICommand;
+            if (command != null && command.CanExecute(e))
             {
-                this._targetCommand.Execute(e);
+                command.Execute(e);
             }
         }
 

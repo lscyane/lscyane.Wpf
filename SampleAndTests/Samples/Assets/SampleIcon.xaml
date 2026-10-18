@@ -1,0 +1,8 @@
+<Viewbox xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+         Width="24" Height="24">
+    <Grid Width="24" Height="24">
+        <Ellipse Fill="#FF4776A8"/>
+        <Path Data="M5,12 L10,17 L19,7" Stroke="White" StrokeThickness="2.5"
+              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+    </Grid>
+</Viewbox>

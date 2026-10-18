@@ -1,28 +1,56 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
-namespace SampleAndTests
+namespace SampleAndTests;
+
+public partial class MainWindow : Window
 {
     /// <summary>
-    /// Interaction logic for MainWindow.xaml
+    /// 画面を初期化し、サンプル一覧と初期表示を設定します。
     /// </summary>
-    public partial class MainWindow : Window
+    public MainWindow()
     {
-        public MainWindow()
+        InitializeComponent();
+        SampleTree.ItemsSource = SampleCatalog.Categories;
+        NavigateTo(SampleCatalog.Categories[0].Samples[0]);
+    }
+
+    /// <summary>
+    /// 初期カテゴリを展開し、最初のサンプルをナビゲーション上で選択します。
+    /// </summary>
+    private void SampleTree_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (SampleTree.ItemContainerGenerator.ContainerFromIndex(0) is not TreeViewItem categoryItem)
         {
-            InitializeComponent();
+            return;
         }
+
+        categoryItem.IsExpanded = true;
+        categoryItem.UpdateLayout();
+        if (categoryItem.ItemContainerGenerator.ContainerFromIndex(0) is TreeViewItem sampleItem)
+        {
+            sampleItem.IsSelected = true;
+        }
+    }
+
+    /// <summary>
+    /// 選択されたサンプル項目に応じて表示内容を切り替えます。
+    /// </summary>
+    private void SampleTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+    {
+        if (e.NewValue is SampleEntry sample)
+        {
+            NavigateTo(sample);
+        }
+    }
+
+    /// <summary>
+    /// サンプルの見出し、説明、ビューを表示領域に設定します。
+    /// </summary>
+    private void NavigateTo(SampleEntry sample)
+    {
+        PageTitle.Text = sample.Title;
+        PageDescription.Text = sample.Description;
+        PageHost.Content = sample.CreateView();
     }
 }

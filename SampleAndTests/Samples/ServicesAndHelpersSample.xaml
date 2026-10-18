@@ -1,0 +1,33 @@
+<UserControl x:Class="SampleAndTests.Samples.ServicesAndHelpersSample"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock Text="OwneredMessageBox" FontSize="18" FontWeight="SemiBold"/>
+        <TextBlock Text="メッセージボックスはサンプルホストウィンドウを基準に中央表示されます。"
+                   TextWrapping="Wrap" Margin="0,4,0,8"/>
+        <Button Content="オーナー付きメッセージを表示" Click="ShowMessageBox_Click"
+                Padding="10,5" HorizontalAlignment="Left"/>
+        <TextBlock x:Name="MessageBoxResult" Margin="0,6,0,0"/>
+
+        <Separator Margin="0,18"/>
+        <TextBlock Text="DialogService" FontSize="18" FontWeight="SemiBold"/>
+        <TextBlock Text="パラメーター付きダイアログを開き、サービスのコールバックで結果を受け取ります。"
+                   TextWrapping="Wrap" Margin="0,4,0,8"/>
+        <StackPanel Orientation="Horizontal">
+            <Button Content="モーダル表示" Click="OpenModalDialog_Click"
+                    Padding="10,5" HorizontalAlignment="Left" Margin="0,0,8,0"/>
+            <Button Content="モードレス表示" Click="OpenModelessDialog_Click"
+                    Padding="10,5" HorizontalAlignment="Left"/>
+        </StackPanel>
+        <TextBlock x:Name="DialogResult" Margin="0,6,0,0"/>
+
+        <Separator Margin="0,18"/>
+        <TextBlock Text="VisualHelper.FindVisualParent&lt;T&gt;" FontSize="18" FontWeight="SemiBold"/>
+        <TextBlock Text="現在の Visual ツリーから、このボタンの祖先要素を検索します。"
+                   TextWrapping="Wrap" Margin="0,4,0,8"/>
+        <StackPanel x:Name="LookupPanel" Orientation="Horizontal">
+            <Button Content="StackPanel の親を検索" Click="FindVisualParent_Click" Padding="10,5"/>
+        </StackPanel>
+        <TextBlock x:Name="VisualTreeResult" Margin="0,6,0,0"/>
+    </StackPanel>
+</UserControl>

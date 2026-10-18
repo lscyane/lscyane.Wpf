@@ -1,0 +1,35 @@
+<UserControl x:Class="SampleAndTests.Samples.AttachedPropertiesSample"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lw="http://cyane.info/wpf">
+    <StackPanel>
+        <TextBlock Text="TextBoxSelectAllOnGotFocus" FontSize="18" FontWeight="SemiBold"/>
+        <TextBlock Text="フィールドをクリックするか Tab キーでフォーカスすると、テキスト全体が選択されます。"
+                   TextWrapping="Wrap" Margin="0,4,0,8"/>
+        <TextBox Text="フォーカス時に全選択されるテキスト" lw:TextBoxSelectAllOnGotFocus.Enabled="True"
+                 MaxWidth="320" HorizontalAlignment="Left" Padding="5"/>
+
+        <Separator Margin="0,18"/>
+        <TextBlock Text="ToggleableMenuItem" FontSize="18" FontWeight="SemiBold"/>
+        <TextBlock Text="メニューを開いて項目を選択すると、同じグループの他の項目のチェックが外れます。"
+                   TextWrapping="Wrap" Margin="0,4,0,8"/>
+        <Button Content="グループ化メニューを開く" Padding="8,5" HorizontalAlignment="Left">
+            <Button.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="小" IsCheckable="True" IsChecked="True" lw:ToggleableMenuItem.GroupName="Size"/>
+                    <MenuItem Header="中" IsCheckable="True" lw:ToggleableMenuItem.GroupName="Size"/>
+                    <MenuItem Header="大" IsCheckable="True" lw:ToggleableMenuItem.GroupName="Size"/>
+                </ContextMenu>
+            </Button.ContextMenu>
+        </Button>
+        <TextBlock Text="ボタンを右クリックするとコンテキストメニューが開きます。" Margin="0,6"/>
+
+        <Separator Margin="0,18"/>
+        <TextBlock Text="XamlIcon" FontSize="18" FontWeight="SemiBold"/>
+        <TextBlock Text="アイコンは実行時に、このサンプルの Samples/Assets から読み込まれます。"
+                   TextWrapping="Wrap" Margin="0,4,0,8"/>
+        <Button lw:XamlIcon.Source="/SampleAndTests;component/Samples/Assets/SampleIcon.xaml"
+                ToolTip="XamlIcon.Source でアイコンを設定"
+                Width="48" Height="42" HorizontalAlignment="Left"/>
+    </StackPanel>
+</UserControl>

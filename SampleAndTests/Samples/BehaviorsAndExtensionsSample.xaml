@@ -1,0 +1,28 @@
+<UserControl x:Class="SampleAndTests.Samples.BehaviorsAndExtensionsSample"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="http://schemas.microsoft.com/xaml/behaviors"
+             xmlns:lw="http://cyane.info/wpf">
+    <StackPanel>
+        <TextBlock Text="ItemsControlAutoScroll" FontSize="18" FontWeight="SemiBold"/>
+        <TextBlock Text="リスト末尾で項目を追加します。上へスクロールした状態でも追加し、表示位置が維持されることを確認してください。"
+                   TextWrapping="Wrap" Margin="0,4,0,8"/>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <Button Content="項目を追加" Click="AppendItem_Click" Padding="10,5" Margin="0,0,8,0"/>
+            <Button Content="一覧をクリア" Click="ClearItems_Click" Padding="10,5"/>
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Entries}" Height="180" MaxWidth="520" HorizontalAlignment="Left">
+            <b:Interaction.Behaviors>
+                <lw:ItemsControlAutoScroll/>
+            </b:Interaction.Behaviors>
+        </ListBox>
+
+        <Separator Margin="0,18"/>
+        <TextBlock Text="InvokeCommand" FontSize="18" FontWeight="SemiBold"/>
+        <TextBlock Text="フィールドにフォーカスしてキーを押します。KeyDown イベントがコマンドに渡され、イベント情報が下に表示されます。"
+                   TextWrapping="Wrap" Margin="0,4,0,8"/>
+        <TextBox KeyDown="{lw:InvokeCommand LogKeyCommand}" Width="320" MaxWidth="320"
+                 HorizontalAlignment="Left" Padding="5" ToolTip="キーを押してください"/>
+        <TextBlock Text="{Binding LastKey}" Margin="0,8,0,0"/>
+    </StackPanel>
+</UserControl>
