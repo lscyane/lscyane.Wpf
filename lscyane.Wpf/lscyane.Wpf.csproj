@@ -27,4 +27,8 @@
   <ItemGroup>
     <ProjectReference Include="..\lscyane.Core\lscyane.Core\lscyane.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="lscyane.Wpf.Test" />
+  </ItemGroup>
 </Project>
